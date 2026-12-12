@@ -1,0 +1,144 @@
+
+# pyrefly: ignore[missing-import]
+from fastapi import (
+    APIRouter,
+    UploadFile,
+    File,
+    HTTPException
+)
+from app.services.chunker import chunk_pages
+
+from app.config import (
+    APP_NAME,
+    MAX_UPLOAD_SIZE_BYTES
+)
+
+from app.schemas.health import HealthResponse
+from app.schemas.document import PDFExtractionResponse
+
+from app.services.pdf_loader import (
+    extract_pdf_text,
+    InvalidPDFError,
+    EncryptedPDFError,
+    PDFProcessingError
+)
+
+
+router = APIRouter()
+
+
+@router.get("/")
+def home():
+    return {
+        "message": "Welcome to Intelligent Enterprise Knowledge Assistant",
+        "application": APP_NAME
+    }
+
+
+@router.get(
+    "/api/health",
+    response_model=HealthResponse
+)
+def health_check():
+
+    return HealthResponse(
+        status="healthy",
+        application=APP_NAME
+    )
+
+
+@router.post(
+    "/api/documents/extract",
+    response_model=PDFExtractionResponse
+)
+async def extract_document(
+    file: UploadFile = File(...)
+):
+
+    try:
+
+        # 1. Validate filename and extension.
+        if not file.filename:
+            raise HTTPException(
+                status_code=400,
+                detail="Filename is required."
+            )
+
+        if not file.filename.lower().endswith(".pdf"):
+            raise HTTPException(
+                status_code=415,
+                detail="Only PDF files are supported."
+            )
+
+        # 2. Read at most the configured limit + 1 byte.
+        # This prevents loading an oversized file completely.
+        pdf_bytes = await file.read(
+            MAX_UPLOAD_SIZE_BYTES + 1
+        )
+
+        # 3. Validate file size.
+        if len(pdf_bytes) > MAX_UPLOAD_SIZE_BYTES:
+            raise HTTPException(
+                status_code=413,
+            detail=(
+                    f"File exceeds the "
+                    f"{MAX_UPLOAD_SIZE_BYTES // (1024 * 1024)} MB upload limit."
+                )            )
+
+        # 4. Validate PDF signature.
+        # PDF headers are normally found near the beginning.
+        if b"%PDF-" not in pdf_bytes[:1024]:
+            raise HTTPException(
+                status_code=415,
+                detail="Uploaded file does not have a valid PDF signature."
+            )
+
+        # 5. Extract document content.
+        result = extract_pdf_text(
+            pdf_bytes=pdf_bytes,
+            filename=file.filename
+        )
+
+        chunks = chunk_pages(
+    pages=[
+        {
+            "page_number": page["page_number"],
+            "text": page["text"]
+        }
+        for page in result["pages"]
+    ],
+    filename=file.filename
+)
+
+        return PDFExtractionResponse(
+            filename=result["filename"],
+            total_pages=result["total_pages"],
+            total_characters=result["total_characters"],
+            pages_without_text=result["pages_without_text"],
+            pages=result["pages"],
+            chunks=chunks
+        )
+
+    except HTTPException:
+        raise
+
+    except EncryptedPDFError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=str(error)
+        ) from error
+
+    except InvalidPDFError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        ) from error
+
+    except PDFProcessingError as error:
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        ) from error
+
+    finally:
+        await file.close()
