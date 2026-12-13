@@ -15,6 +15,8 @@ from app.services.pdf_loader import (
     EncryptedPDFError
 )
 
+import app.api.routes as document_routes
+from app.services.retriever import prepare_chunks_for_retrieval
 
 client = TestClient(app)
 
@@ -261,6 +263,84 @@ def test_pdf_upload_success():
     assert first_chunk["character_count"] == len(
         first_chunk["text"]
     )
+
+
+
+def test_pdf_upload_generates_embeddings(monkeypatch):
+
+    pdf_bytes = create_pdf([
+        "Employees can take casual leave.",
+        "Annual leave is available to employees."
+    ])
+
+    captured = {}
+
+    # Mock embedding generation to avoid loading the real model.
+    def fake_generate_embeddings(texts, batch_size=32):
+
+        captured["texts"] = texts
+
+        return [
+            [0.01] * 384
+            for _ in texts
+        ]
+
+    monkeypatch.setattr(
+        document_routes.embedding_service,
+        "generate_embeddings",
+        fake_generate_embeddings
+    )
+
+    # Capture the actual retrieval-preparation output.
+    original_prepare = prepare_chunks_for_retrieval
+
+    def capture_prepared_chunks(chunks, embedding_service):
+
+        enriched_chunks = original_prepare(
+            chunks,
+            embedding_service
+        )
+
+        captured["embedded_chunks"] = enriched_chunks
+
+        return enriched_chunks
+
+    monkeypatch.setattr(
+        document_routes,
+        "prepare_chunks_for_retrieval",
+        capture_prepared_chunks
+    )
+
+    response = client.post(
+        "/api/documents/extract",
+        files={
+            "file": (
+                "HR_Policy.pdf",
+                pdf_bytes,
+                "application/pdf"
+            )
+        }
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    # Verify embedding generation was triggered.
+    assert "texts" in captured
+
+    # Verify embeddings were attached to every chunk.
+    embedded_chunks = captured["embedded_chunks"]
+
+    assert len(embedded_chunks) == len(data["chunks"])
+
+    for chunk in embedded_chunks:
+        assert "embedding" in chunk
+        assert len(chunk["embedding"]) == 384
+
+    # Verify API response does not expose embeddings.
+    for chunk in data["chunks"]:
+        assert "embedding" not in chunk
 
 
 

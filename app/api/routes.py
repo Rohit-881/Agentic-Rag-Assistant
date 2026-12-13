@@ -16,6 +16,9 @@ from app.config import (
 from app.schemas.health import HealthResponse
 from app.schemas.document import PDFExtractionResponse
 
+from app.services.embedding import EmbeddingService
+from app.services.retriever import prepare_chunks_for_retrieval
+
 from app.services.pdf_loader import (
     extract_pdf_text,
     InvalidPDFError,
@@ -25,6 +28,8 @@ from app.services.pdf_loader import (
 
 
 router = APIRouter()
+
+embedding_service = EmbeddingService()
 
 
 @router.get("/")
@@ -106,9 +111,14 @@ async def extract_document(
             "text": page["text"]
         }
         for page in result["pages"]
-    ],
-    filename=file.filename
-)
+        ],
+         filename=file.filename
+    )
+
+        embedded_chunks = prepare_chunks_for_retrieval(
+            chunks=chunks,
+            embedding_service=embedding_service
+        )
 
         return PDFExtractionResponse(
             filename=result["filename"],
