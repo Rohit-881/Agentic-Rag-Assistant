@@ -210,3 +210,62 @@ def test_data_persists_after_client_restart(tmp_path):
     assert result["documents"][0] == (
         "Employees can take casual leave."
     )
+
+
+def test_replace_document_removes_old_chunks(vector_store):
+
+    old_chunks = create_sample_chunks()
+
+    # Store three old chunks.
+    vector_store.store_chunks(old_chunks)
+
+    # Replace with only the first chunk.
+    new_chunks = [
+        {
+            **old_chunks[0],
+            "text": "Updated casual leave policy."
+        }
+    ]
+
+    stored_count = vector_store.replace_document(
+        source_filename="HR_Policy.pdf",
+        embedded_chunks=new_chunks
+    )
+
+    assert stored_count == 1
+    assert vector_store.collection.count() == 1
+
+    result = vector_store.collection.get(
+        include=["documents", "metadatas"]
+    )
+
+    assert result["documents"] == [
+        "Updated casual leave policy."
+    ]
+
+
+def test_replace_document_with_empty_chunks(vector_store):
+
+    vector_store.store_chunks(create_sample_chunks())
+
+    stored_count = vector_store.replace_document(
+        source_filename="HR_Policy.pdf",
+        embedded_chunks=[]
+    )
+
+    assert stored_count == 0
+    assert vector_store.collection.count() == 0
+
+
+def test_replace_document_rejects_wrong_filename(vector_store):
+
+    chunks = create_sample_chunks()
+
+    with pytest.raises(ValueError):
+
+        vector_store.replace_document(
+            source_filename="Finance_Policy.pdf",
+            embedded_chunks=chunks
+        )
+
+    assert vector_store.collection.count() == 0

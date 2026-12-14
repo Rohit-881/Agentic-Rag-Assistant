@@ -83,6 +83,51 @@ class ChromaVectorStore:
         return len(ids)
 
 
+    def replace_document(
+        self,
+        source_filename: str,
+        embedded_chunks: list[dict[str, Any]]
+    ) -> int:
+
+        if not source_filename or not source_filename.strip():
+            raise ValueError("Source filename cannot be empty.")
+
+        # Validate that every chunk belongs to this document.
+        for chunk in embedded_chunks:
+
+            if chunk.get("source_filename") != source_filename:
+                raise ValueError(
+                    "All chunks must belong to the specified document."
+                )
+
+        # Store the new chunks first.
+        stored_count = self.store_chunks(embedded_chunks)
+
+        # Remove old chunks whose indexes are no longer present.
+        if embedded_chunks:
+
+            max_chunk_index = max(
+                chunk["chunk_index"]
+                for chunk in embedded_chunks
+            )
+
+            self.collection.delete(
+                where={
+                    "$and": [
+                        {"source_filename": source_filename},
+                        {"chunk_index": {"$gt": max_chunk_index}}
+                    ]
+                }
+            )
+
+        else:
+            # The revised document contains no chunks.
+            self.collection.delete(
+                where={"source_filename": source_filename}
+            )
+
+        return stored_count
+
     
     def search_by_embedding(
         self,

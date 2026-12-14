@@ -473,3 +473,73 @@ def test_corrupted_pdf_with_pdf_header():
 
     assert response.status_code == 400
 
+
+def test_pdf_upload_replaces_old_document(
+    monkeypatch,
+    isolated_vector_store
+):
+
+    def fake_generate_embeddings(texts, batch_size=32):
+        return [[0.01] * 384 for _ in texts]
+
+    monkeypatch.setattr(
+        document_routes.embedding_service,
+        "generate_embeddings",
+        fake_generate_embeddings
+    )
+
+    # First upload: three pages.
+    first_pdf = create_pdf([
+        "First policy page",
+        "Second policy page",
+        "Third policy page"
+    ])
+
+    first_response = client.post(
+        "/api/documents/extract",
+        files={
+            "file": (
+                "Replacement_Test.pdf",
+                first_pdf,
+                "application/pdf"
+            )
+        }
+    )
+
+    assert first_response.status_code == 200
+
+    first_count = isolated_vector_store.collection.count()
+
+    assert first_count >= 3
+
+    # Second upload: one page, same filename.
+    second_pdf = create_pdf([
+        "Updated policy page"
+    ])
+
+    second_response = client.post(
+        "/api/documents/extract",
+        files={
+            "file": (
+                "Replacement_Test.pdf",
+                second_pdf,
+                "application/pdf"
+            )
+        }
+    )
+
+    assert second_response.status_code == 200
+
+    second_count = isolated_vector_store.collection.count()
+
+    assert second_count == 1
+
+    stored = isolated_vector_store.collection.get(
+        include=["documents", "metadatas"]
+    )
+
+    assert stored["documents"] == ["Updated policy page"]
+
+    assert stored["metadatas"][0]["source_filename"] == (
+        "Replacement_Test.pdf"
+    )

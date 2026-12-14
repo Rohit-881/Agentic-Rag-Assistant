@@ -122,8 +122,9 @@ async def extract_document(
             embedding_service=embedding_service
         )
 
-        stored_count = vector_store.store_chunks(
-        embedded_chunks
+        stored_count = vector_store.replace_document(
+        source_filename=file.filename,
+        embedded_chunks=embedded_chunks
         )
 
         return PDFExtractionResponse(
