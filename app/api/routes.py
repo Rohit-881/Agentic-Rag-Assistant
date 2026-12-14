@@ -18,6 +18,7 @@ from app.schemas.document import PDFExtractionResponse
 
 from app.services.embedding import EmbeddingService
 from app.services.retriever import prepare_chunks_for_retrieval
+from app.services.vector_store import ChromaVectorStore
 
 from app.services.pdf_loader import (
     extract_pdf_text,
@@ -30,6 +31,7 @@ from app.services.pdf_loader import (
 router = APIRouter()
 
 embedding_service = EmbeddingService()
+vector_store = ChromaVectorStore()
 
 
 @router.get("/")
@@ -118,6 +120,10 @@ async def extract_document(
         embedded_chunks = prepare_chunks_for_retrieval(
             chunks=chunks,
             embedding_service=embedding_service
+        )
+
+        stored_count = vector_store.store_chunks(
+        embedded_chunks
         )
 
         return PDFExtractionResponse(

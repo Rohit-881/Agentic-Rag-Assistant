@@ -3,7 +3,9 @@
 import pymupdf
 import pytest
 
+
 from fastapi.testclient import TestClient
+from app.services.vector_store import ChromaVectorStore
 
 from app.main import app
 from app.config import MAX_UPLOAD_SIZE_BYTES
@@ -20,6 +22,21 @@ from app.services.retriever import prepare_chunks_for_retrieval
 
 client = TestClient(app)
 
+@pytest.fixture
+def isolated_vector_store(tmp_path, monkeypatch):
+
+    test_store = ChromaVectorStore(
+        collection_name="pdf_upload_test",
+        persist_directory=str(tmp_path / "chroma")
+    )
+
+    monkeypatch.setattr(
+        document_routes,
+        "vector_store",
+        test_store
+    )
+
+    return test_store
 
 # --------------------------------------------------
 # HELPER: CREATE PDF IN MEMORY
@@ -218,7 +235,7 @@ def test_clean_text():
 # --------------------------------------------------
 
 
-def test_pdf_upload_success():
+def test_pdf_upload_success(isolated_vector_store):
 
     pdf_bytes = create_pdf([
         "First page",
@@ -266,7 +283,7 @@ def test_pdf_upload_success():
 
 
 
-def test_pdf_upload_generates_embeddings(monkeypatch):
+def test_pdf_upload_generates_embeddings(monkeypatch,isolated_vector_store):
 
     pdf_bytes = create_pdf([
         "Employees can take casual leave.",
@@ -342,6 +359,31 @@ def test_pdf_upload_generates_embeddings(monkeypatch):
     for chunk in data["chunks"]:
         assert "embedding" not in chunk
 
+
+    # Verify chunks were actually stored in ChromaDB.
+    assert isolated_vector_store.collection.count() == len(
+        embedded_chunks
+    )
+
+    stored_data = isolated_vector_store.collection.get(
+        include=[
+            "documents",
+            "metadatas",
+            "embeddings"
+        ]
+    )
+
+    assert len(stored_data["ids"]) == len(embedded_chunks)
+
+    # Verify stored embeddings.
+    for embedding in stored_data["embeddings"]:
+        assert len(embedding) == 384
+
+    # Verify stored document metadata.
+    for metadata in stored_data["metadatas"]:
+        assert metadata["source_filename"] == "HR_Policy.pdf"
+
+    print("PDF chunks successfully stored in ChromaDB!")
 
 
 def test_wrong_file_extension():
