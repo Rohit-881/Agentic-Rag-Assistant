@@ -1,8 +1,8 @@
 
 import os
 from dotenv import load_dotenv
-load_dotenv()
 
+load_dotenv(".env.local")
 
 APP_NAME = os.getenv(
     "APP_NAME",
@@ -16,3 +16,10 @@ MAX_UPLOAD_SIZE_MB = int(
 )
 
 MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024
+
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY")
+
+DEEPSEEK_MODEL = os.getenv(
+    "DEEPSEEK_MODEL",
+    "deepseek-flash"
+)

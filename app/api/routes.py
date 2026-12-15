@@ -20,6 +20,15 @@ from app.services.embedding import EmbeddingService
 from app.services.retriever import prepare_chunks_for_retrieval
 from app.services.vector_store import ChromaVectorStore
 
+from app.schemas.ask import QuestionRequest, QuestionResponse
+from app.services.deepseek_service import (
+    DeepSeekService,
+    DeepSeekServiceError,
+)
+
+from app.services.rag_pipeline import answer_question
+
+
 from app.services.pdf_loader import (
     extract_pdf_text,
     InvalidPDFError,
@@ -32,6 +41,8 @@ router = APIRouter()
 
 embedding_service = EmbeddingService()
 vector_store = ChromaVectorStore()
+
+deepseek_service = None
 
 
 @router.get("/")
@@ -159,3 +170,49 @@ async def extract_document(
 
     finally:
         await file.close()
+
+
+@router.post(
+    "/api/ask",
+    response_model=QuestionResponse
+)
+def ask_question(request: QuestionRequest):
+
+    global deepseek_service
+
+    try:
+        if deepseek_service is None:
+            deepseek_service = DeepSeekService()
+
+        result = answer_question(
+            question=request.question,
+            embedding_service=embedding_service,
+            vector_store=vector_store,
+            deepseek_service=deepseek_service,
+            top_k=request.top_k,
+        )
+
+        return QuestionResponse(
+            question=request.question,
+            answer=result["answer"],
+            sources=result["sources"],
+        )
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error),
+        ) from error
+
+    except DeepSeekServiceError as error:
+        raise HTTPException(
+            status_code=502,
+            detail=str(error),
+        ) from error
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail="An unexpected error occurred while answering the question.",
+        ) from error
+
