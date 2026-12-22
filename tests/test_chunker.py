@@ -134,3 +134,57 @@ def test_overlap_must_be_smaller_than_chunk_size():
             chunk_size=100,
             chunk_overlap=100
         )
+
+
+def test_chunks_start_at_word_boundaries():
+
+    text = "employee policies are important for everyone. " * 30
+
+    chunks = chunk_pages(
+        [{"page_number": 1, "text": text}],
+        filename="policy.pdf",
+        chunk_size=100,
+        chunk_overlap=30
+    )
+
+    for chunk in chunks[1:]:
+        assert not chunk["text"][0].isspace()
+        assert chunk["text"] in text
+
+
+def test_overlap_search_does_not_cross_chunk_end():
+
+    text = "word " * 100
+
+    chunks = chunk_pages(
+        [{"page_number": 1, "text": text}],
+        filename="policy.pdf",
+        chunk_size=100,
+        chunk_overlap=30
+    )
+
+    assert len(chunks) > 1
+
+    # The next chunk must retain content from the previous chunk.
+    assert chunks[0]["text"][-20:] in chunks[1]["text"]
+
+
+def test_chunking_preserves_all_source_content():
+
+    text = "alpha beta gamma delta epsilon " * 20
+
+    chunks = chunk_pages(
+        [{"page_number": 1, "text": text}],
+        filename="policy.pdf",
+        chunk_size=100,
+        chunk_overlap=30
+    )
+
+    combined_text = " ".join(
+        chunk["text"] for chunk in chunks
+    )
+
+    for word in text.split():
+        assert word in combined_text
+
+

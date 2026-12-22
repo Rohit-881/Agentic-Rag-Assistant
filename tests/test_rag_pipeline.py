@@ -23,6 +23,7 @@ def mock_services():
                 "character_count": 48,
             },
             "distance": 0.15,
+            "similarity":0.9,
         },
         {
             "id": "HR_Policy.pdf:1",
@@ -34,6 +35,7 @@ def mock_services():
                 "character_count": 48,
             },
             "distance": 0.20,
+            "similarity":0.8
         },
     ]
 
@@ -45,7 +47,7 @@ def mock_services():
 
     return embedding_service, vector_store, deepseek_service
 
-
+    
 def test_answer_question_success(mock_services):
     embedding, store, deepseek = mock_services
 
@@ -89,6 +91,7 @@ def test_answer_question_removes_duplicate_sources(mock_services):
                 "page_number": 4,
             },
             "distance": 0.1,
+            "similarity": 0.9,
         },
         {
             "id": "HR_Policy.pdf:1",
@@ -98,6 +101,7 @@ def test_answer_question_removes_duplicate_sources(mock_services):
                 "page_number": 4,
             },
             "distance": 0.2,
+            "similarity":0.8
         },
     ]
 

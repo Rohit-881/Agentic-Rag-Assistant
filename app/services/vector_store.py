@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from typing import Any
 
@@ -128,15 +127,15 @@ class ChromaVectorStore:
 
         return stored_count
 
-    
+     
     def search_by_embedding(
         self,
         query_embedding: list[float],
         top_k: int = 3
-    ) -> list[dict[str, Any]]:
+        ) -> list[dict[str, Any]]:
 
         if not query_embedding:
-            raise ValueError("Query embedding cannot be empty.")
+          raise ValueError("Query embedding cannot be empty.")
 
         if top_k <= 0:
             raise ValueError("top_k must be greater than zero.")
@@ -154,19 +153,23 @@ class ChromaVectorStore:
                 "metadatas",
                 "distances"
             ]
-        )
+            )
 
         search_results = []
 
         for index, chunk_id in enumerate(results["ids"][0]):
 
+            distance = results["distances"][0][index]
+
+            # ChromaDB collection uses cosine distance.
+            similarity = 1.0 - distance
+
             search_results.append({
                 "id": chunk_id,
                 "text": results["documents"][0][index],
                 "metadata": results["metadatas"][0][index],
-                "distance": results["distances"][0][index]
+                "distance": distance,
+                "similarity": similarity
             })
 
         return search_results
-   
-    

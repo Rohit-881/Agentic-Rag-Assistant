@@ -1,4 +1,3 @@
-
 from typing import Any
 
 from app.services.embedding import EmbeddingService
@@ -9,7 +8,8 @@ def retrieve_relevant_chunks(
     query: str,
     embedding_service: EmbeddingService,
     vector_store: ChromaVectorStore,
-    top_k: int = 3
+    top_k: int = 3,
+    similarity_threshold: float = 0.30
 ) -> list[dict[str, Any]]:
 
     if not query or not query.strip():
@@ -18,15 +18,24 @@ def retrieve_relevant_chunks(
     if top_k <= 0:
         raise ValueError("top_k must be greater than zero.")
 
-    # Step 1: Generate an embedding for the user's question.
+    if not 0.0 <= similarity_threshold <= 1.0:
+        raise ValueError(
+            "Similarity threshold must be between 0 and 1."
+        )
+
     query_embedding = embedding_service.generate_embedding(
         query.strip()
     )
 
-    # Step 2: Search the persistent vector database.
     results = vector_store.search_by_embedding(
         query_embedding=query_embedding,
         top_k=top_k
     )
 
-    return results
+    relevant_chunks = [
+        chunk
+        for chunk in results
+        if chunk["similarity"] >= similarity_threshold
+    ]
+
+    return relevant_chunks

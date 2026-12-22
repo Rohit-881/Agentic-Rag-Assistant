@@ -23,3 +23,8 @@ DEEPSEEK_MODEL = os.getenv(
     "DEEPSEEK_MODEL",
     "deepseek-flash"
 )
+
+EVALUATION_COLLECTION_NAME = os.getenv(
+    "EVALUATION_COLLECTION_NAME",
+    "business_documents_evaluation"
+)

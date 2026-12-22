@@ -269,3 +269,47 @@ def test_replace_document_rejects_wrong_filename(vector_store):
         )
 
     assert vector_store.collection.count() == 0
+
+
+
+def test_search_returns_similarity_score(vector_store):
+    vector_store.store_chunks([
+        {
+            "source_filename": "test.pdf",
+            "chunk_index": 0,
+            "page_number": 1,
+            "character_count": 10,
+            "text": "Test document content",
+            "embedding": [1.0, 0.0, 0.0]
+        }
+    ])
+
+    results = vector_store.search_by_embedding(
+        query_embedding=[1.0, 0.0, 0.0],
+        top_k=1
+    )
+
+    assert len(results) == 1
+    assert "similarity" in results[0]
+    assert results[0]["similarity"] == pytest.approx(1.0)
+
+
+def test_similarity_is_calculated_from_cosine_distance(vector_store):
+    vector_store.store_chunks([
+        {
+            "source_filename": "test.pdf",
+            "chunk_index": 0,
+            "page_number": 1,
+            "character_count": 10,
+            "text": "Test document content",
+            "embedding": [1.0, 0.0, 0.0]
+        }
+    ])
+
+    results = vector_store.search_by_embedding(
+        query_embedding=[0.0, 1.0, 0.0],
+        top_k=1
+    )
+
+    assert results[0]["distance"] == pytest.approx(1.0)
+    assert results[0]["similarity"] == pytest.approx(0.0)
