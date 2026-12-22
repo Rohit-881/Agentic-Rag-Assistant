@@ -14,7 +14,10 @@ def build_context(
     for chunk in retrieved_chunks:
 
         text = chunk.get("text", "")
-        metadata = chunk.get("metadata", {})
+        metadata = chunk.get("metadata") or {}
+
+        if not isinstance(metadata, dict):
+            metadata = {}
 
         if not text or not text.strip():
             continue

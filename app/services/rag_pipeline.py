@@ -28,7 +28,7 @@ def answer_question(
         top_k=top_k,
     )
 
-    # 2. Build context for Gemini.
+    # 2. Build context for DeepSeek.
     context = build_context(retrieved_chunks)
 
     # 3. Generate a grounded answer.
@@ -42,7 +42,7 @@ def answer_question(
     seen_sources = set()
 
     for chunk in retrieved_chunks:
-        metadata = chunk.get("metadata", {})
+        metadata = chunk.get("metadata") or {}
 
         filename = metadata.get("source_filename")
         page_number = metadata.get("page_number")

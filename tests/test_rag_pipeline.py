@@ -177,3 +177,32 @@ def test_answer_question_rejects_invalid_top_k(mock_services):
         )
 
     embedding.generate_embedding.assert_not_called()
+
+
+
+def test_answer_question_passes_retrieved_context_to_deepseek(
+    mock_services
+):
+    embedding, store, deepseek = mock_services
+
+    answer_question(
+        question="How many casual leave days are available?",
+        embedding_service=embedding,
+        vector_store=store,
+        deepseek_service=deepseek,
+        top_k=3,
+    )
+
+    call_args = deepseek.generate_answer.call_args
+
+    assert (
+        call_args.kwargs["question"]
+        == "How many casual leave days are available?"
+    )
+
+    context = call_args.kwargs["context"]
+
+    assert "Employees receive 12 days of casual leave." in context
+    assert "Casual leave must be approved by the manager." in context
+    assert "HR_Policy.pdf" in context
+    assert "Page: 4" in context

@@ -8,7 +8,9 @@ from app.config import EVALUATION_COLLECTION_NAME
 TOP_K = 3
 SIMILARITY_THRESHOLD = 0.30
 
+
 TEST_CASES = [
+    # HR Policy
     {
         "question": "How many casual leave days are available?",
         "source": "HR_Policy.pdf",
@@ -25,6 +27,38 @@ TEST_CASES = [
         "heading": "3. Attendance and Working Hours",
     },
     {
+        "question": "What are the company working hours?",
+        "source": "HR_Policy.pdf",
+        "heading": "3. Attendance and Working Hours",
+    },
+    {
+        "question": "How do employees apply for casual leave?",
+        "source": "HR_Policy.pdf",
+        "heading": "1. Casual Leave",
+    },
+    {
+        "question": "What should an employee do when they are sick?",
+        "source": "HR_Policy.pdf",
+        "heading": "2. Sick Leave",
+    },
+    {
+        "question": "What are the rules for arriving late to work?",
+        "source": "HR_Policy.pdf",
+        "heading": "3. Attendance and Working Hours",
+    },
+    {
+        "question": "Which public holidays are provided to employees?",
+        "source": "HR_Policy.pdf",
+        "heading": "4. Public Holidays",
+    },
+    {
+        "question": "Who approves employee leave requests?",
+        "source": "HR_Policy.pdf",
+        "heading": "5. Leave Approval",
+    },
+
+    # Refund Policy
+    {
         "question": "What is the refund eligibility policy?",
         "source": "Refund_Policy.pdf",
         "heading": "1. Refund Eligibility",
@@ -35,21 +69,77 @@ TEST_CASES = [
         "heading": "2. Refund Processing Time",
     },
     {
-        "question": "What are the company working hours?",
-        "source": "HR_Policy.pdf",
-        "heading": "3. Attendance and Working Hours",
+        "question": "Can customers cancel their orders?",
+        "source": "Refund_Policy.pdf",
+        "heading": "3. Order Cancellation",
     },
     {
+        "question": "What happens if a customer receives a damaged item?",
+        "source": "Refund_Policy.pdf",
+        "heading": "4. Damaged or Incorrect Items",
+    },
+    {
+        "question": "How is the refund amount returned to customers?",
+        "source": "Refund_Policy.pdf",
+        "heading": "5. Refund Method",
+    },
+
+    # Employee Handbook
+    {
         "question": "What is the workplace conduct policy?",
+        "source": "Employee_Handbook.pdf",
+        "heading": "1. Workplace Conduct",
+    },
+    {
+        "question": "What are the rules for working remotely?",
+        "source": "Employee_Handbook.pdf",
+        "heading": "2. Remote Work",
+    },
+    {
+        "question": "How should employees protect company information?",
+        "source": "Employee_Handbook.pdf",
+        "heading": "3. Information Security",
+    },
+    {
+        "question": "What are the rules for using company equipment?",
+        "source": "Employee_Handbook.pdf",
+        "heading": "4. Equipment",
+    },
+    {
+        "question": "How does the company manage employee performance?",
+        "source": "Employee_Handbook.pdf",
+        "heading": "5. Performance and Development",
+    },
+    {
+        "question": "What opportunities are available for employee development?",
+        "source": "Employee_Handbook.pdf",
+        "heading": "5. Performance and Development",
+    },
+    {
+        "question": "What behaviour is expected from employees at work?",
         "source": "Employee_Handbook.pdf",
         "heading": "1. Workplace Conduct",
     },
 ]
 
 
+
+
 OUT_OF_SCOPE_QUESTIONS = [
-    "Who won the Cricket World Cup?"
+    "Who won the Cricket World Cup?",
+    "What is the capital of Japan?",
+    "Explain how photosynthesis works.",
+    "What is the latest version of Python?",
+    "Who invented the telephone?",
+    "How does a combustion engine work?",
+    "What is the distance between Earth and Mars?",
+    "Explain the process of machine learning.",
+    "What is the chemical formula of water?",
+    "Who is the current president of the United States?",
+    "How do airplanes generate lift?",
+    "What is the history of the Roman Empire?",
 ]
+
 
 
 def is_relevant(chunk, expected_source, expected_heading):

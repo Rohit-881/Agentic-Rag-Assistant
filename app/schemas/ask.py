@@ -25,3 +25,4 @@ class QuestionResponse(BaseModel):
     question: str
     answer: str
     sources: list[SourceReference] = Field(default_factory=list)
+

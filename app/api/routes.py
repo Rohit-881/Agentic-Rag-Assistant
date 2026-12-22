@@ -41,6 +41,11 @@ router = APIRouter()
 
 embedding_service = EmbeddingService()
 vector_store = ChromaVectorStore()
+# from app.config import EVALUATION_COLLECTION_NAME
+
+# vector_store = ChromaVectorStore(
+#     collection_name=EVALUATION_COLLECTION_NAME
+# )
 
 deepseek_service = None
 

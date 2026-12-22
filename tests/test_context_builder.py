@@ -93,3 +93,51 @@ def test_build_context_preserves_source_information():
     assert "Page: 5" in context
 
     assert "Chunk: 3" in context
+
+
+
+def test_build_context_skips_whitespace_only_text():
+    chunks = [
+        {
+            "text": "   \n ",
+            "metadata": {}
+        },
+        {
+            "text": "Valid document content.",
+            "metadata": {}
+        }
+    ]
+
+    context = build_context(chunks)
+
+    assert "Valid document content." in context
+    assert "[Context 1]" in context
+    assert "[Context 2]" not in context
+
+
+def test_build_context_handles_missing_metadata():
+    chunks = [
+        {
+            "text": "Some document content."
+        }
+    ]
+
+    context = build_context(chunks)
+
+    assert "Some document content." in context
+    assert "Source: Unknown source" in context
+    assert "Page: Unknown page" in context
+
+
+def test_build_context_handles_invalid_metadata():
+    chunks = [
+        {
+            "text": "Some document content.",
+            "metadata": None
+        }
+    ]
+
+    context = build_context(chunks)
+
+    assert "Some document content." in context
+    assert "Source: Unknown source" in context
